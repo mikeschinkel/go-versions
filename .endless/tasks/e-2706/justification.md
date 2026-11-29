@@ -1,0 +1,1 @@
+The design of go-versions' scheme types depends on what existing libraries already do, including whether osv-scalibr can be wrapped, and that must be known before any types are planned.
