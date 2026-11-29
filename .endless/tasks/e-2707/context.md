@@ -9,4 +9,4 @@ Settled with Mike in that discussion:
 
 Grammar carried from the go-binaries brainstorm E-2616 for the default syntax: a bare complete version means exact; >, >=, <, <=; comma for AND; a trailing * covering the remaining components; partial versions rejected; no =.
 
-Still open, for this task's planning: whether to wrap osv-scalibr's semantic package (the research task's recommendation); type names; which scheme the unprefixed syntax uses (git-style tool versions are the first user, go-binaries E-2633).
+Still open, for this task's planning: whether to wrap osv-scalibr's semantic package (informed by research task E-2706's findings); type names; which scheme the unprefixed syntax uses (git-style tool versions are the first user, go-binaries E-2633).
