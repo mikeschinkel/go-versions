@@ -1,0 +1,12 @@
+{
+  "name": "go-versions",
+  "label": "Go Versions",
+  "description": "Version types for version sorting, comparing and use as criteria for Go",
+  "language": "go",
+  "status": "active",
+  "identity": "733d9dc593358d070d7ed171158b22ee1f5576c4",
+  "dependencies": [],
+  "documents": {
+    "rules": []
+  }
+}
