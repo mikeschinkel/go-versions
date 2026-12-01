@@ -206,14 +206,22 @@ func TestSyntaxRegistryValidate(t *testing.T) {
 	}
 }
 
-// TestConstraintArgsSyntaxes checks that ParseConstraint looks prefixes up
-// in ConstraintArgs.Syntaxes when it is set, and only there.
-func TestConstraintArgsSyntaxes(t *testing.T) {
+// TestReplacedSyntaxRegistry checks that ParseConstraint looks prefixes up
+// in the default syntax registry, and only there, once a test replaces it.
+// It must not run in parallel: the default is process-wide.
+func TestReplacedSyntaxRegistry(t *testing.T) {
 	custom := versions.NewSyntaxRegistry()
 	custom.Register(versions.NewDefaultSyntax("mygit", versions.Git{}))
-	args := &versions.ConstraintArgs{Syntaxes: custom}
 
-	assertMatches(t, versions.Git{}, args, []matchCase{
+	_, err := versions.ParseConstraint("mygit:>=2.45.0", versions.Git{}, nil)
+	if !errors.Is(err, versions.ErrUnknownSyntax) {
+		t.Errorf("mygit: before replacing the registry: error = %v, want ErrUnknownSyntax", err)
+	}
+
+	prev := versions.SetDefaultSyntaxRegistry(custom)
+	t.Cleanup(func() { versions.SetDefaultSyntaxRegistry(prev) })
+
+	assertMatches(t, versions.Git{}, nil, []matchCase{
 		{constraint: "mygit:>=2.45.0", version: "2.46.0", want: true},
 		{constraint: "mygit:>=2.45.0", version: "2.44.0", want: false},
 		{constraint: "mygit:2.50.1", version: "2.50.1 (Apple Git-155)", want: true},
@@ -225,17 +233,15 @@ func TestConstraintArgsSyntaxes(t *testing.T) {
 		name       string
 		constraint string
 		scheme     versions.Scheme
-		args       *versions.ConstraintArgs
 		want       error
 	}{
-		{name: "CustomPrefixWithDefaultRegistry", constraint: "mygit:>=2.45.0", scheme: versions.Git{}, args: nil, want: versions.ErrUnknownSyntax},
-		{name: "BuiltinPrefixWithCustomRegistry", constraint: "git:>=2.45.0", scheme: versions.Git{}, args: args, want: versions.ErrUnknownSyntax},
-		{name: "NPMWithCustomRegistry", constraint: "npm:^1.0.0", scheme: versions.SemVer{}, args: args, want: versions.ErrUnknownSyntax},
-		{name: "CustomPrefixWrongScheme", constraint: "mygit:>=2.45.0", scheme: versions.SemVer{}, args: args, want: versions.ErrSchemeMismatch},
+		{name: "BuiltinPrefixWithCustomRegistry", constraint: "git:>=2.45.0", scheme: versions.Git{}, want: versions.ErrUnknownSyntax},
+		{name: "NPMWithCustomRegistry", constraint: "npm:^1.0.0", scheme: versions.SemVer{}, want: versions.ErrUnknownSyntax},
+		{name: "CustomPrefixWrongScheme", constraint: "mygit:>=2.45.0", scheme: versions.SemVer{}, want: versions.ErrSchemeMismatch},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := versions.ParseConstraint(tc.constraint, tc.scheme, tc.args)
+			_, err := versions.ParseConstraint(tc.constraint, tc.scheme, nil)
 			if !errors.Is(err, tc.want) {
 				t.Errorf("error = %v, want %v", err, tc.want)
 			}

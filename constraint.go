@@ -29,13 +29,16 @@ type Matcher interface {
 	Match(v Version) bool
 }
 
-// ConstraintArgs holds the options for ParseConstraint. A nil
-// *ConstraintArgs means the defaults.
-type ConstraintArgs struct {
-	// Syntaxes is the registry prefixed constraints are looked up in. nil
-	// means DefaultSyntaxRegistry().
-	Syntaxes *SyntaxRegistry
-}
+// ConstraintArgs holds the options for ParseConstraint. It has none yet; it
+// exists so that adding one never changes ParseConstraint's signature. A
+// nil *ConstraintArgs means the defaults.
+//
+// It deliberately holds nothing that changes how a constraint parses, such
+// as a minimum component count or a syntax registry: a constraint's meaning
+// must follow from its scheme and text alone, so that its JSON form,
+// {scheme, text}, always decodes to the same constraint. Tests that need
+// other syntaxes replace the default with SetDefaultSyntaxRegistry.
+type ConstraintArgs struct{}
 
 // ParseConstraint parses s as a constraint on versions of scheme.
 //
@@ -115,7 +118,7 @@ func parseMatcher(s string, scheme Scheme, args *ConstraintArgs) (matcher Matche
 		matcher, err = parseDefaultGrammar(s, scheme)
 		goto end
 	}
-	syntax, err = lookupSyntax(prefix, scheme, args)
+	syntax, err = lookupSyntax(prefix, scheme)
 	if err != nil {
 		goto end
 	}
@@ -126,15 +129,10 @@ end:
 
 // lookupSyntax finds the syntax registered under prefix and checks that it
 // is bound to scheme.
-func lookupSyntax(prefix string, scheme Scheme, args *ConstraintArgs) (syntax Syntax, err error) {
-	var registry *SyntaxRegistry
+func lookupSyntax(prefix string, scheme Scheme) (syntax Syntax, err error) {
 	var ok bool
 
-	registry = args.Syntaxes
-	if registry == nil {
-		registry = DefaultSyntaxRegistry()
-	}
-	syntax, ok = registry.Lookup(prefix)
+	syntax, ok = DefaultSyntaxRegistry().Lookup(prefix)
 	if !ok {
 		err = NewErr(ErrInvalidConstraint, ErrUnknownSyntax, "prefix", prefix)
 		goto end

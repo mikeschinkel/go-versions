@@ -24,8 +24,8 @@ type Syntax interface {
 }
 
 // SyntaxRegistry holds prefixed constraint syntaxes by prefix. The default
-// one, filled from init(), is what ParseConstraint uses unless
-// ConstraintArgs names another; SetDefaultSyntaxRegistry replaces it.
+// one, filled from init(), is what ParseConstraint looks prefixes up in;
+// SetDefaultSyntaxRegistry replaces it.
 type SyntaxRegistry struct {
 	mu       sync.RWMutex
 	syntaxes []Syntax
