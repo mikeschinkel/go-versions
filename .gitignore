@@ -4,3 +4,16 @@
 .endless/logs/
 .endless/worktree.json
 .endless/worktree.lock
+
+# Built binaries are not tracked
+/bin/
+
+# Test artifacts
+coverage.*
+*.test
+
+# Go workspace file (local development only; CI runs with GOWORK=off)
+go.work
+go.work.sum
+
+.DS_Store
