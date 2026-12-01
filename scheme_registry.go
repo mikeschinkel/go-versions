@@ -2,11 +2,12 @@ package versions
 
 import (
 	"sync"
+	"sync/atomic"
 )
 
 // SchemeRegistry holds schemes by name, so a scheme can be found from the name
-// a config file or a JSON value gives. It follows go-cliutil's ED-1671 pattern:
-// a registry type, a default one filled from init(), and no setter.
+// a config file or a JSON value gives. The default one is filled from init();
+// SetDefaultSchemeRegistry replaces it.
 type SchemeRegistry struct {
 	mu      sync.RWMutex
 	schemes []Scheme
@@ -17,18 +18,50 @@ func NewSchemeRegistry() *SchemeRegistry {
 	return &SchemeRegistry{}
 }
 
-var defaultSchemeRegistry = NewSchemeRegistry()
+// builtinSchemeRegistry is the registry the package's init() functions fill,
+// and the default until SetDefaultSchemeRegistry replaces it.
+var builtinSchemeRegistry = NewSchemeRegistry()
 
-// DefaultSchemeRegistry returns the SchemeRegistry that RegisterScheme fills.
-// It holds the built-in schemes Git, SemVer and PEP440.
+// defaultSchemeRegistry holds the current default. It is set in its declaration, not
+// in an init(), so the init() functions of other files that register into it
+// always find it set.
+var defaultSchemeRegistry = newAtomicSchemeRegistry(builtinSchemeRegistry)
+
+// newAtomicSchemeRegistry returns an atomic pointer holding r.
+func newAtomicSchemeRegistry(r *SchemeRegistry) *atomic.Pointer[SchemeRegistry] {
+	p := &atomic.Pointer[SchemeRegistry]{}
+	p.Store(r)
+	return p
+}
+
+// DefaultSchemeRegistry returns the SchemeRegistry that RegisterScheme fills
+// and that JSON decoding finds schemes in. Until SetDefaultSchemeRegistry
+// replaces it, it holds the built-in schemes Git, SemVer and PEP440.
 func DefaultSchemeRegistry() *SchemeRegistry {
-	return defaultSchemeRegistry
+	return defaultSchemeRegistry.Load()
+}
+
+// SetDefaultSchemeRegistry makes r the default SchemeRegistry and returns
+// the one it replaced, so a test can install a test double and restore the
+// original:
+//
+//	prev := versions.SetDefaultSchemeRegistry(fake)
+//	t.Cleanup(func() { versions.SetDefaultSchemeRegistry(prev) })
+//
+// A nil r restores the built-in registry. The default is process-wide, so
+// tests that replace it must not run in parallel with tests that use it.
+func SetDefaultSchemeRegistry(r *SchemeRegistry) (prev *SchemeRegistry) {
+	if r == nil {
+		r = builtinSchemeRegistry
+	}
+	prev = defaultSchemeRegistry.Swap(r)
+	return prev
 }
 
 // RegisterScheme registers s in the DefaultSchemeRegistry, normally from the
 // init() of the scheme's own file.
 func RegisterScheme(s Scheme) {
-	defaultSchemeRegistry.Register(s)
+	DefaultSchemeRegistry().Register(s)
 }
 
 // Register records s. It only records, so it is safe to call from init();

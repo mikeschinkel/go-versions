@@ -45,16 +45,12 @@ type defaultMatcher struct {
 
 // parseDefaultGrammar parses s, a constraint in the default grammar, under
 // scheme.
-func parseDefaultGrammar(s string, scheme Scheme, args *ConstraintArgs) (m Matcher, err error) {
+func parseDefaultGrammar(s string, scheme Scheme) (m Matcher, err error) {
 	var dm defaultMatcher
 	var altText string
 	var alt alternative
-	var minimum int
 
-	minimum = scheme.ConstraintRules().MinComponents
-	if args != nil && args.MinComponents > 0 {
-		minimum = args.MinComponents
-	}
+	minimum := scheme.ConstraintRules().MinComponents
 	for _, altText = range strings.Split(s, "||") {
 		alt, err = parseAlternative(altText, scheme, minimum)
 		if err != nil {

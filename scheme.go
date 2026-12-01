@@ -63,8 +63,8 @@ type SchemeDetail interface {
 // grammar.
 type ConstraintRules struct {
 	// MinComponents is the fewest release numbers an operand may have. An
-	// operand with fewer is rejected, never padded. ConstraintArgs can
-	// override it.
+	// operand with fewer is rejected, never padded. A caller needing another
+	// minimum wraps the scheme and overrides ConstraintRules.
 	MinComponents int
 
 	// Wildcards lists the spellings the scheme accepts as a trailing

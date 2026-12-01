@@ -195,38 +195,31 @@ func TestDefaultGrammarPEP440(t *testing.T) {
 	})
 }
 
-// TestDefaultGrammarMinComponents checks ConstraintArgs.MinComponents
-// replacing the scheme's own minimum.
-func TestDefaultGrammarMinComponents(t *testing.T) {
-	assertMatches(t, versions.Git{}, &versions.ConstraintArgs{MinComponents: 2}, []matchCase{
+// twoComponentGit is Git with a minimum of two components, the way a caller
+// needing another minimum wraps a scheme.
+type twoComponentGit struct{ versions.Git }
+
+func (twoComponentGit) ConstraintRules() versions.ConstraintRules {
+	rules := versions.Git{}.ConstraintRules()
+	rules.MinComponents = 2
+	return rules
+}
+
+// TestDefaultGrammarSchemeMinimum checks that the minimum component count
+// comes from the scheme, so a wrapped scheme can change it.
+func TestDefaultGrammarSchemeMinimum(t *testing.T) {
+	assertMatches(t, twoComponentGit{}, nil, []matchCase{
 		{constraint: ">=2.45", version: "2.45.0", want: true},
 		{constraint: ">=2.45", version: "2.44.9", want: false},
 		{constraint: "2.45", version: "2.45.0", want: true},
 	})
-	assertMatches(t, versions.SemVer{}, &versions.ConstraintArgs{MinComponents: 3}, []matchCase{
-		{constraint: ">=1.2.3", version: "1.2.3", want: true},
-	})
-	assertMatches(t, versions.PEP440{}, &versions.ConstraintArgs{MinComponents: 2}, []matchCase{
+	assertMatches(t, versions.PEP440{}, nil, []matchCase{
 		{constraint: ">=3.8", version: "3.8.1", want: true},
+		{constraint: "3", version: "3.0.0", want: true},
 	})
-
-	tests := []struct {
-		name       string
-		scheme     versions.Scheme
-		constraint string
-		minimum    int
-	}{
-		{name: "PEP440RaisedToThree", scheme: versions.PEP440{}, constraint: ">=3.8", minimum: 3},
-		{name: "PEP440RaisedToTwo", scheme: versions.PEP440{}, constraint: "3", minimum: 2},
-		{name: "GitRaisedToFour", scheme: versions.Git{}, constraint: "2.45.0", minimum: 4},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := versions.ParseConstraint(tc.constraint, tc.scheme, &versions.ConstraintArgs{MinComponents: tc.minimum})
-			if !errors.Is(err, versions.ErrWrongComponentCount) {
-				t.Errorf("error = %v, want ErrWrongComponentCount", err)
-			}
-		})
+	_, err := versions.ParseConstraint("2", twoComponentGit{}, nil)
+	if !errors.Is(err, versions.ErrWrongComponentCount) {
+		t.Errorf("error = %v, want ErrWrongComponentCount", err)
 	}
 }
 

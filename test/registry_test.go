@@ -241,12 +241,6 @@ func TestConstraintArgsSyntaxes(t *testing.T) {
 			}
 		})
 	}
-
-	// A custom registry's syntax also passes args' MinComponents on.
-	minArgs := &versions.ConstraintArgs{Syntaxes: custom, MinComponents: 2}
-	assertMatches(t, versions.Git{}, minArgs, []matchCase{
-		{constraint: "mygit:>=2.45", version: "2.45.0", want: true},
-	})
 }
 
 // TestVPrefixedNumberIsNotAPrefix checks that "v1:..." is read as a version

@@ -61,8 +61,10 @@ operands under the caller's scheme:
 
 An operand must have at least the scheme's minimum number of release
 components: 3 for git and SemVer, and 1 for PEP 440, where 3.8 equals 3.8.0.
-`ConstraintArgs.MinComponents` overrides it. There is no `=`. A qualifier
-can't be combined with `>` or `<`.
+The minimum belongs to the scheme, so a constraint's validity depends only on
+its scheme and text. A caller needing another minimum wraps the scheme and
+overrides `ConstraintRules`. There is no `=`. A qualifier can't be combined
+with `>` or `<`.
 
 A pre-release satisfies a constraint only when an operand in the same `||`
 alternative names a pre-release of the same release. So `>=2.45.0` excludes
@@ -80,6 +82,19 @@ A **prefixed constraint**, `<prefix>:<body>`, uses a registered syntax:
 A prefixed syntax must be bound to the caller's scheme. `vers:` is reserved
 for package-url's vers syntax. Add a syntax by implementing `Syntax` (or using
 `NewDefaultSyntax`) and calling `RegisterSyntax`.
+
+## Registries
+
+`DefaultSchemeRegistry()` holds the schemes JSON decoding finds by name, and
+`DefaultSyntaxRegistry()` holds the prefixed syntaxes. `RegisterScheme` and
+`RegisterSyntax` add to them from `init()`. `SetDefaultSchemeRegistry` and
+`SetDefaultSyntaxRegistry` replace them, which lets a test install a test
+double, and each returns the registry it replaced so it can be restored:
+
+```go
+prev := versions.SetDefaultSchemeRegistry(fake)
+t.Cleanup(func() { versions.SetDefaultSchemeRegistry(prev) })
+```
 
 ## JSON
 

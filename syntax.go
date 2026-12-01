@@ -2,6 +2,7 @@ package versions
 
 import (
 	"sync"
+	"sync/atomic"
 )
 
 // Syntax is a constraint syntax written with a prefix, such as "npm:" or
@@ -22,9 +23,9 @@ type Syntax interface {
 	Parse(body string, args *ConstraintArgs) (Matcher, error)
 }
 
-// SyntaxRegistry holds prefixed constraint syntaxes by prefix. It follows
-// go-cliutil's ED-1671 pattern: a registry type, a default one filled from
-// init(), passed through ConstraintArgs, and no setter.
+// SyntaxRegistry holds prefixed constraint syntaxes by prefix. The default
+// one, filled from init(), is what ParseConstraint uses unless
+// ConstraintArgs names another; SetDefaultSyntaxRegistry replaces it.
 type SyntaxRegistry struct {
 	mu       sync.RWMutex
 	syntaxes []Syntax
@@ -35,18 +36,51 @@ func NewSyntaxRegistry() *SyntaxRegistry {
 	return &SyntaxRegistry{}
 }
 
-var defaultSyntaxRegistry = NewSyntaxRegistry()
+// builtinSyntaxRegistry is the registry the package's init() functions fill,
+// and the default until SetDefaultSyntaxRegistry replaces it.
+var builtinSyntaxRegistry = NewSyntaxRegistry()
 
-// DefaultSyntaxRegistry returns the SyntaxRegistry that RegisterSyntax fills.
-// It holds the built-in syntaxes git, semver, pep440 and npm.
+// defaultSyntaxRegistry holds the current default. It is set in its declaration, not
+// in an init(), so the init() functions of other files that register into it
+// always find it set.
+var defaultSyntaxRegistry = newAtomicSyntaxRegistry(builtinSyntaxRegistry)
+
+// newAtomicSyntaxRegistry returns an atomic pointer holding r.
+func newAtomicSyntaxRegistry(r *SyntaxRegistry) *atomic.Pointer[SyntaxRegistry] {
+	p := &atomic.Pointer[SyntaxRegistry]{}
+	p.Store(r)
+	return p
+}
+
+// DefaultSyntaxRegistry returns the SyntaxRegistry that RegisterSyntax fills
+// and that ParseConstraint and Constraint's UnmarshalJSON use when no other
+// is given. Until SetDefaultSyntaxRegistry replaces it, it holds the built-in
+// syntaxes git, semver, pep440 and npm.
 func DefaultSyntaxRegistry() *SyntaxRegistry {
-	return defaultSyntaxRegistry
+	return defaultSyntaxRegistry.Load()
+}
+
+// SetDefaultSyntaxRegistry makes r the default SyntaxRegistry and returns the
+// one it replaced, so a test can install a test double and restore the
+// original:
+//
+//	prev := versions.SetDefaultSyntaxRegistry(fake)
+//	t.Cleanup(func() { versions.SetDefaultSyntaxRegistry(prev) })
+//
+// A nil r restores the built-in registry. The default is process-wide, so
+// tests that replace it must not run in parallel with tests that use it.
+func SetDefaultSyntaxRegistry(r *SyntaxRegistry) (prev *SyntaxRegistry) {
+	if r == nil {
+		r = builtinSyntaxRegistry
+	}
+	prev = defaultSyntaxRegistry.Swap(r)
+	return prev
 }
 
 // RegisterSyntax registers s in the DefaultSyntaxRegistry, normally from the
 // init() of the syntax's own file.
 func RegisterSyntax(s Syntax) {
-	defaultSyntaxRegistry.Register(s)
+	DefaultSyntaxRegistry().Register(s)
 }
 
 // Register records s. It only records, so it is safe to call from init();
@@ -152,6 +186,6 @@ func (s defaultSyntax) Scheme() Scheme {
 }
 
 // Parse parses body with the default grammar under the syntax's scheme.
-func (s defaultSyntax) Parse(body string, args *ConstraintArgs) (Matcher, error) {
-	return parseDefaultGrammar(body, s.scheme, args)
+func (s defaultSyntax) Parse(body string, _ *ConstraintArgs) (Matcher, error) {
+	return parseDefaultGrammar(body, s.scheme)
 }

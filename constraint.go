@@ -32,10 +32,6 @@ type Matcher interface {
 // ConstraintArgs holds the options for ParseConstraint. A nil
 // *ConstraintArgs means the defaults.
 type ConstraintArgs struct {
-	// MinComponents overrides the scheme's ConstraintRules.MinComponents for
-	// the default grammar. 0 means the scheme's own.
-	MinComponents int
-
 	// Syntaxes is the registry prefixed constraints are looked up in. nil
 	// means DefaultSyntaxRegistry().
 	Syntaxes *SyntaxRegistry
@@ -51,9 +47,10 @@ type ConstraintArgs struct {
 //   - A trailing wildcard covers the remaining components: "2.52.*",
 //     "2.*". The scheme lists the spellings it accepts; the built-in schemes
 //     accept only "*".
-//   - An operand with fewer release components than the minimum is
-//     rejected, never padded. The minimum is the scheme's own (git 3, SemVer
-//     3, PEP 440 1) unless args overrides it.
+//   - An operand with fewer release components than the scheme's minimum
+//     is rejected, never padded: 3 for git and SemVer, 1 for PEP 440. A
+//     caller needing another minimum wraps the scheme and overrides its
+//     ConstraintRules.
 //
 // Vendor builds:
 //   - An unqualified exact operand, "2.50.1", matches any vendor build of
@@ -115,7 +112,7 @@ func parseMatcher(s string, scheme Scheme, args *ConstraintArgs) (matcher Matche
 
 	prefix, body, hasPrefix = splitPrefix(s)
 	if !hasPrefix {
-		matcher, err = parseDefaultGrammar(s, scheme, args)
+		matcher, err = parseDefaultGrammar(s, scheme)
 		goto end
 	}
 	syntax, err = lookupSyntax(prefix, scheme, args)
