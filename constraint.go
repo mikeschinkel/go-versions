@@ -43,7 +43,7 @@ type ConstraintArgs struct {
 
 // ParseConstraint parses s as a constraint on versions of scheme.
 //
-// Without a prefix, s uses the default grammar (Endless decision ED-1679):
+// Without a prefix, s uses the default grammar (Endless decision ED-1691):
 //   - A bare complete version means exactly that version: "2.52.0". There
 //     is no "=".
 //   - ">", ">=", "<" and "<=" take a complete version.

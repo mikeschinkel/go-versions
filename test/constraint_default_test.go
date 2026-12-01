@@ -8,7 +8,7 @@ import (
 )
 
 // The default grammar's rules are those of ParseConstraint's doc comment
-// (Endless decision ED-1679); the orderings it compares by are each
+// (Endless decision ED-1691); the orderings it compares by are each
 // scheme's own.
 
 func TestDefaultGrammarGit(t *testing.T) {
