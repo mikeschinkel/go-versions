@@ -1,0 +1,58 @@
+# ── DO NOT EDIT ─────────────────────────────────────────────────────
+# This suite belongs to E-2707 and records what was true when E-2707
+# landed. Edit it only if you ARE E-2707. If your change breaks a check
+# here, leave it alone — see .endless/tasks/CLAUDE.md.
+schema = 1
+task   = "E-2707"
+
+[env]
+GOWORK = "off"
+
+[[check]]
+name   = "versions tests (test/ module)"
+runner = "gotest"
+dir    = "test"
+paths  = ["./..."]
+
+[[check]]
+name = "package builds and vets against published requirements"
+sh   = "go build ./... && go vet ./... && (cd test && go vet ./...)"
+
+[[check]]
+name = "golangci-lint v2.15.0 is clean in every module"
+sh   = "for m in . test; do (cd $m && go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./... --timeout=5m) || exit 1; done"
+
+[[check]]
+name   = "gofmt reports no files"
+sh     = "gofmt -l $(git ls-files '*.go')"
+equals = ""
+
+[[check]]
+name   = "no tests beside the package code"
+sh     = "ls *_test.go 2>/dev/null; true"
+equals = ""
+
+[[check]]
+name   = "root go.mod is go 1.27.0, requires go-dt, and has no replace"
+sh     = "grep -q '^go 1.27.0$' go.mod && grep -q 'github.com/mikeschinkel/go-dt v' go.mod && ! grep -q '^replace' go.mod && echo ok"
+equals = "ok"
+
+[[check]]
+name   = "no go-doterr module dependency; doterr.go is a local copy"
+sh     = "! grep -rq 'go-doterr' go.mod test/go.mod && grep -q '^package versions$' doterr.go && echo ok"
+equals = "ok"
+
+[[check]]
+name     = "/bin/ is gitignored"
+sh       = "git check-ignore bin/x"
+contains = "bin/x"
+
+[[check]]
+name     = "CLAUDE.md imports AGENTS.md"
+sh       = "head -1 CLAUDE.md"
+equals   = "@AGENTS.md"
+
+[[check]]
+name         = "release notes exclude .endless and CI uses Go 1.27 without GOEXPERIMENT"
+sh           = "grep -h \"exclude).endless\" .github/workflows/release.yml && grep -h \"GO_VERSION: '1.27'\" .github/workflows/test.yml .github/workflows/release.yml && ! grep -rq GOEXPERIMENT .github && echo ok"
+contains     = "ok"
