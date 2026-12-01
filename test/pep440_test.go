@@ -1,3 +1,10 @@
+// Test cases in this file are copied from pypa/packaging's tests,
+// https://github.com/pypa/packaging/tree/main/tests (test_version.py).
+// Copyright (c) Donald Stufft and individual contributors.
+// Used under the BSD 2-Clause License, one of packaging's two licenses
+// (Apache-2.0 OR BSD-2-Clause):
+// https://github.com/pypa/packaging/blob/main/LICENSE.BSD
+
 package test
 
 import (

@@ -1,3 +1,10 @@
+// Test cases in this file are copied from npm/node-semver's fixtures,
+// https://github.com/npm/node-semver/tree/main/test/fixtures
+// (range-include.js and range-exclude.js).
+// Copyright (c) Isaac Z. Schlueter and Contributors.
+// Used under the ISC License:
+// https://github.com/npm/node-semver/blob/main/LICENSE
+
 package test
 
 import (
