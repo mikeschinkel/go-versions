@@ -28,3 +28,7 @@ While planning go-versions E-2707 (scheme-aware Version and constraints), I reco
 ### [2026-12-01] Cite a decision only within the case it was made for
 While implementing go-versions E-2707, I said ED-1671 (go-cliutil's command registry: a registry type, a default filled from init(), and no setter) ruled out a Set*Registry function for replacing go-versions' default scheme and syntax registries in tests. Mike pointed out that ED-1671 was made for a similar but different case in go-cliutil E-2544, and that it probably shouldn't have been an architectural decision at all, because it is too specific to that task. Before citing a decision as a constraint, check that it was made for the case at hand. Don't stretch it to a neighbouring design, and when the fit is unclear, ask.
 - **Project**: go-versions
+
+### [2026-12-02] Don't ask before a plan edit just because it clears approval
+While preparing the go-versions v0.1.0 release (E-2719), I asked Mike whether to reword plan item P4 (check the tag without the module proxy), pointing out that the edit would clear the item's approval. He had already asked for the change. He said: 'YES, change it. Asking me because it clears approval just wastes time.' When Mike has asked for a plan change, make it. Losing approval is not a reason to ask him again; he re-approves on his own.
+- **Project**: go-versions
