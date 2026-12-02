@@ -22,7 +22,9 @@ verify = "git ls-remote --tags origin v0.1.0; gh release view v0.1.0"
 [[item]]
 id = "P4"
 kind = "deliverable"
-statement = "go list -m github.com/mikeschinkel/go-versions@v0.1.0 resolves through the Go module proxy"
+statement = "go list -m github.com/mikeschinkel/go-versions@v0.1.0 resolves with GOPROXY=direct and the checksum database bypassed"
+verify = "GOPROXY=direct GONOSUMDB=github.com/mikeschinkel/* go list -m github.com/mikeschinkel/go-versions@v0.1.0"
+post_land = true
 
 [[item]]
 id = "P5"
