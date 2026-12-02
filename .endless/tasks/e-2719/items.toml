@@ -18,6 +18,7 @@ id = "P3"
 kind = "deliverable"
 statement = "go-versions is tagged v0.1.0 by its Release workflow"
 verify = "git ls-remote --tags origin v0.1.0; gh release view v0.1.0"
+post_land = true
 
 [[item]]
 id = "P4"
